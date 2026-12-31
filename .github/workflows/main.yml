@@ -32,22 +32,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Update settings.json
+      - name: Create settings.json
+        env:
+          SOL: ${{ inputs.solana_no }}
+          USDT: ${{ inputs.usdt_vol }}
+          GRAM: ${{ inputs.gram_no }}
+          THOUSAND: ${{ inputs.thousand_amount }}
         run: |
-          cat > settings.json <<EOF
-          {
-            "SOLANA_NO": "${{ inputs.solana_no }}",
-            "USDT_VOL": "${{ inputs.usdt_vol }}",
-            "GRAM_NO": "${{ inputs.gram_no }}",
-            "THOUSAND_AMOUNT": "${{ inputs.thousand_amount }}",
-            "BASE_GRAM": 8700
+          python3 - <<'PY'
+          import json
+          import os
+
+          data = {
+              "SOLANA_NO": os.environ["SOL"],
+              "USDT_VOL": os.environ["USDT"],
+              "GRAM_NO": os.environ["GRAM"],
+              "THOUSAND_AMOUNT": os.environ["THOUSAND"],
+              "BASE_GRAM": 8700
           }
-          EOF
+
+          with open("settings.json", "w") as f:
+              json.dump(data, f, indent=2)
+          PY
 
       - name: Commit settings
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add settings.json
-          git commit -m "Update calculator settings" || echo "No changes"
+          git commit -m "Update calculator settings" || exit 0
           git push
