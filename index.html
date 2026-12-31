@@ -406,20 +406,19 @@ input[type="number"] {
 
 <script>
 
+  
 // =====================================
 //          PERSONAL SETTINGS
 // =====================================
 
-const SOLANA_NO = "---";
-const USDT_VOL = "---";
-const GRAM_NO = "8700";
+let SOLANA_NO = "---";
+let USDT_VOL = "---";
+let GRAM_NO = "8700";
+let THOUSAND_AMOUNT = "1000";
 
 // =====================================
-//          END SETTINGS
+//          PAGE ELEMENTS
 // =====================================
-
-
-// عناصر صفحه
 
 const number1 = document.getElementById("number1");
 const number2 = document.getElementById("number2");
@@ -441,13 +440,47 @@ const thousandAmount = document.getElementById("thousandAmount");
 const thousandGram = document.getElementById("thousandGram");
 const thousandDifference = document.getElementById("thousandDifference");
 
-// فرم چهارم
-
 const fixedGram = document.getElementById("fixedGram");
 const gramToSolana = document.getElementById("gramToSolana");
 
+// =====================================
+//          READ SETTINGS FROM GITHUB
+// =====================================
 
-// تبدیل مقدار تنظیمات به عدد
+async function loadSettings() {
+
+  try {
+
+    const response = await fetch("./settings.json?t=" + Date.now(), {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Settings file not found");
+    }
+
+    const data = await response.json();
+
+    SOLANA_NO = String(data.SOLANA_NO ?? "---");
+    USDT_VOL = String(data.USDT_VOL ?? "---");
+    GRAM_NO = String(data.GRAM_NO ?? "8700");
+    THOUSAND_AMOUNT = String(data.THOUSAND_AMOUNT ?? "1000");
+
+    console.log("Settings loaded successfully");
+
+  } catch (error) {
+
+    console.error("Settings loading error:", error);
+
+  }
+
+  calculate();
+  updatePrices();
+}
+
+// =====================================
+//          HELPERS
+// =====================================
 
 function readNumber(value) {
 
@@ -462,20 +495,13 @@ function readNumber(value) {
   return Number.isFinite(number) ? number : NaN;
 }
 
-
-// قالب‌بندی اعداد
-
 function formatNumber(value) {
   return Number(value).toFixed(2);
 }
 
-
-// بررسی معتبر بودن قیمت
-
 function validPrice(value) {
   return Number.isFinite(value) && value > 0;
 }
-
 
 // =====================================
 //          CALCULATIONS
@@ -486,16 +512,13 @@ function calculate() {
   const solanaNo = readNumber(SOLANA_NO);
   const usdtVol = readNumber(USDT_VOL);
   const gramNo = readNumber(GRAM_NO);
+  const thousandValue = readNumber(THOUSAND_AMOUNT);
 
   const solPrice = parseFloat(number2.value);
   const gramPrice = parseFloat(number3.value);
 
-
-  // نمایش مقادیر تنظیمات در خانه‌های صفحه
-
   number1.value = SOLANA_NO;
   fixedAmount.value = USDT_VOL;
-
 
   // -------------------------------------
   // FORM 1
@@ -511,13 +534,9 @@ function calculate() {
     const grams = investment / gramPrice;
     const difference = grams - 8701;
 
-    // سود و زیان به گرام
-
     productOutput.textContent = formatNumber(investment);
     finalOutput.textContent = formatNumber(grams);
     differenceOutput.textContent = formatNumber(difference);
-
-    // ارزش دلاری سود و زیان
 
     const dollarDifference = difference * gramPrice;
 
@@ -542,7 +561,6 @@ function calculate() {
     differenceBox.classList.remove("positive", "negative");
   }
 
-
   // -------------------------------------
   // FORM 2
   // -------------------------------------
@@ -563,17 +581,18 @@ function calculate() {
     solDivision.value = "---";
   }
 
-
   // -------------------------------------
   // FORM 3
-  // مستقل از SOLANA_NO و USDT_VOL
   // -------------------------------------
 
-  thousandAmount.value = "1000";
+  thousandAmount.value = THOUSAND_AMOUNT;
 
-  if (validPrice(gramPrice)) {
+  if (
+    validPrice(thousandValue) &&
+    validPrice(gramPrice)
+  ) {
 
-    const gramsFor1000 = 1000 / gramPrice;
+    const gramsFor1000 = thousandValue / gramPrice;
     const difference = (gramsFor1000 - 1299) * gramPrice;
 
     thousandGram.value = formatNumber(gramsFor1000);
@@ -597,16 +616,14 @@ function calculate() {
     thousandDifference.textContent = "---";
 
     thousandDifference.classList.remove(
-      "positive", "negative"
+      "positive", "negative", "zero"
     );
 
     thousandDifference.classList.add("zero");
   }
 
-
   // -------------------------------------
   // FORM 4
-  // تبدیل گرام به سولانا
   // -------------------------------------
 
   fixedGram.value = GRAM_NO;
@@ -618,7 +635,6 @@ function calculate() {
   ) {
 
     const gramValueInUSDT = gramNo * gramPrice;
-
     const solanaEquivalent = gramValueInUSDT / solPrice;
 
     gramToSolana.value = formatNumber(solanaEquivalent);
@@ -627,11 +643,9 @@ function calculate() {
 
     fixedGram.value = isNaN(gramNo) ? "---" : GRAM_NO;
     gramToSolana.value = "---";
-
   }
 
 }
-
 
 // =====================================
 //              MEXC API
@@ -639,7 +653,6 @@ function calculate() {
 
 const API_URL =
   "https://proxy.cors.dev/https://api.mexc.com/api/v3/ticker/price?symbol=";
-
 
 async function getMEXCPrice(symbol, input) {
 
@@ -679,9 +692,7 @@ async function getMEXCPrice(symbol, input) {
     console.error("MEXC " + symbol + ":", error);
 
   }
-
 }
-
 
 // =====================================
 //            AUTO UPDATE
@@ -701,11 +712,11 @@ async function updatePrices() {
   updateTimer = setTimeout(updatePrices, 3000);
 }
 
+// =====================================
+//            START
+// =====================================
 
-// اجرای اولیه
-
-calculate();
-updatePrices();
+loadSettings();
 
 </script>
 
