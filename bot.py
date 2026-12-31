@@ -4,7 +4,6 @@ import json
 import base64
 import urllib.request
 import urllib.parse
-import urllib.error
 
 BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = str(os.environ["TELEGRAM_CHAT_ID"])
@@ -12,10 +11,12 @@ GITHUB_TOKEN = os.environ["PANEL_TOKEN"]
 
 REPO = "mmors35/sol-gram-calculator"
 BRANCH = "main"
-FILE_PATH = "settings.json"
 
 TG_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
-GH_API = f"https://api.github.com/repos/{REPO}/contents/{FILE_PATH}"
+GH_BASE = f"https://api.github.com/repos/{REPO}/contents"
+
+SETTINGS_FILE = "settings.json"
+STATE_FILE = "bot_state.json"
 
 
 def request(url, data=None, headers=None):
@@ -45,10 +46,10 @@ def telegram(method, params=None):
     return result
 
 
-def send_message(text):
+def send_message(message):
     telegram("sendMessage", {
         "chat_id": CHAT_ID,
-        "text": text
+        "text": message
     })
 
 
@@ -60,9 +61,9 @@ def github_headers():
     }
 
 
-def get_settings():
+def get_file(path):
     result = request(
-        GH_API + "?ref=" + BRANCH,
+        f"{GH_BASE}/{path}?ref={BRANCH}",
         headers=github_headers()
     )
 
@@ -73,9 +74,9 @@ def get_settings():
     return json.loads(content), result["sha"]
 
 
-def save_settings(settings, sha):
+def save_file(path, data, sha, message):
     content = json.dumps(
-        settings,
+        data,
         ensure_ascii=False,
         indent=2
     )
@@ -85,7 +86,7 @@ def save_settings(settings, sha):
     ).decode("ascii")
 
     payload = {
-        "message": "Update calculator settings from Telegram",
+        "message": message,
         "content": encoded,
         "sha": sha,
         "branch": BRANCH
@@ -95,10 +96,14 @@ def save_settings(settings, sha):
     headers["Content-Type"] = "application/json"
 
     request(
-        GH_API,
+        f"{GH_BASE}/{path}",
         data=json.dumps(payload).encode(),
         headers=headers
     )
+
+
+def get_settings():
+    return get_file(SETTINGS_FILE)
 
 
 def show_status():
@@ -146,7 +151,12 @@ def update_value(key, value):
     settings, sha = get_settings()
     settings[key] = value
 
-    save_settings(settings, sha)
+    save_file(
+        SETTINGS_FILE,
+        settings,
+        sha,
+        "Update calculator settings from Telegram"
+    )
 
     return (
         f"تغییر ثبت شد.\n"
@@ -195,49 +205,63 @@ def handle_message(message):
                 send_message("فرمت صحیح:\n/set SOL 60")
                 return
 
-            result = update_value(parts[1], parts[2])
-            send_message(result)
+            send_message(
+                update_value(parts[1], parts[2])
+            )
 
         else:
-            send_message("دستور ناشناخته است. /help را بفرست.")
+            send_message(
+                "دستور ناشناخته است. /help را بفرست."
+            )
 
     except Exception as error:
-        print("Error:", str(error))
+        print("Message error:", str(error))
         send_message(
-            "خطا در اجرای دستور. لطفاً لاگ GitHub را بررسی کن."
+            "خطا در اجرای دستور. لطفاً دوباره تلاش کن."
         )
 
 
 def main():
     print("Telegram bot started")
 
-    # دریافت آخرین پیام‌های موجود
+    state, state_sha = get_file(STATE_FILE)
+    last_id = int(state.get("last_update_id", 0))
+
     updates = telegram("getUpdates", {
-        "offset": 0,
+        "offset": last_id + 1,
         "timeout": 0,
         "allowed_updates": json.dumps(["message"])
     })
 
     items = updates.get("result", [])
 
-    if not items:
-        print("No new messages")
-        return
-
-    last_update_id = None
+    print("New messages:", len(items))
 
     for item in items:
-        last_update_id = item["update_id"]
+        update_id = item["update_id"]
 
-        if "message" in item:
-            handle_message(item["message"])
+        try:
+            if "message" in item:
+                handle_message(item["message"])
 
-    if last_update_id is not None:
-        telegram("getUpdates", {
-            "offset": last_update_id + 1,
-            "timeout": 0,
-            "allowed_updates": json.dumps(["message"])
-        })
+            # ذخیره شناسه بعد از پردازش پیام
+            state["last_update_id"] = update_id
+
+            save_file(
+                STATE_FILE,
+                state,
+                state_sha,
+                "Update Telegram bot state"
+            )
+
+            # SHA جدید فایل برای ذخیره بعدی
+            _, state_sha = get_file(STATE_FILE)
+
+            print("Processed update:", update_id)
+
+        except Exception as error:
+            print("Update error:", str(error))
+            break
 
     print("Bot finished")
 
