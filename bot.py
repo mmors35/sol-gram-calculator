@@ -2,8 +2,10 @@
 import os
 import json
 import base64
+import time
 import urllib.request
 import urllib.parse
+import urllib.error
 
 BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = str(os.environ["TELEGRAM_CHAT_ID"])
@@ -19,18 +21,51 @@ SETTINGS_FILE = "settings.json"
 STATE_FILE = "bot_state.json"
 
 
+# درخواست اینترنتی با تلاش مجدد در صورت قطع اتصال
 def request(url, data=None, headers=None):
-    req = urllib.request.Request(
-        url,
-        data=data,
-        headers=headers or {},
-        method="POST" if data is not None else "GET"
-    )
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=data,
+                headers=headers or {},
+                method="POST" if data is not None else "GET"
+            )
 
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
+            with urllib.request.urlopen(req, timeout=30) as response:
+                return json.loads(
+                    response.read().decode("utf-8")
+                )
+
+        except urllib.error.HTTPError as error:
+            body = error.read().decode("utf-8", errors="replace")
+            print("HTTP error:", error.code, body)
+
+            if error.code not in (429, 500, 502, 503, 504):
+                raise
+
+            if attempt == 3:
+                raise
+
+            time.sleep(3 * (attempt + 1))
+
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            ConnectionError,
+            OSError
+        ) as error:
+            print(
+                f"Connection attempt {attempt + 1} failed: {error}"
+            )
+
+            if attempt == 3:
+                raise
+
+            time.sleep(3 * (attempt + 1))
 
 
+# ارتباط با تلگرام
 def telegram(method, params=None):
     url = f"{TG_API}/{method}"
 
@@ -46,6 +81,7 @@ def telegram(method, params=None):
     return result
 
 
+# ارسال پیام به کاربر
 def send_message(message):
     telegram("sendMessage", {
         "chat_id": CHAT_ID,
@@ -53,6 +89,7 @@ def send_message(message):
     })
 
 
+# هدرهای گیت‌هاب
 def github_headers():
     return {
         "Authorization": f"Bearer {GITHUB_TOKEN}",
@@ -61,6 +98,7 @@ def github_headers():
     }
 
 
+# دریافت فایل از گیت‌هاب
 def get_file(path):
     result = request(
         f"{GH_BASE}/{path}?ref={BRANCH}",
@@ -74,6 +112,7 @@ def get_file(path):
     return json.loads(content), result["sha"]
 
 
+# ذخیره فایل در گیت‌هاب
 def save_file(path, data, sha, message):
     content = json.dumps(
         data,
@@ -102,12 +141,9 @@ def save_file(path, data, sha, message):
     )
 
 
-def get_settings():
-    return get_file(SETTINGS_FILE)
-
-
+# نمایش مقادیر فعلی
 def show_status():
-    settings, _ = get_settings()
+    settings, _ = get_file(SETTINGS_FILE)
 
     return (
         "مقادیر فعلی محاسبه‌گر:\n\n"
@@ -118,15 +154,19 @@ def show_status():
     )
 
 
+# تغییر مقدار متغیرها
 def update_value(key, value):
     keys = {
         "SOL": "SOLANA_NO",
         "SOLANA": "SOLANA_NO",
         "SOLANA_NO": "SOLANA_NO",
+
         "USDT": "USDT_VOL",
         "USDT_VOL": "USDT_VOL",
+
         "GRAM": "GRAM_NO",
         "GRAM_NO": "GRAM_NO",
+
         "THOUSAND": "THOUSAND_AMOUNT",
         "THOUSAND_AMOUNT": "THOUSAND_AMOUNT"
     }
@@ -143,12 +183,15 @@ def update_value(key, value):
     else:
         try:
             number = float(value)
+
             if number <= 0:
                 return "عدد باید بزرگ‌تر از صفر باشد."
+
         except ValueError:
             return "مقدار واردشده معتبر نیست."
 
-    settings, sha = get_settings()
+    settings, sha = get_file(SETTINGS_FILE)
+
     settings[key] = value
 
     save_file(
@@ -159,15 +202,17 @@ def update_value(key, value):
     )
 
     return (
-        f"تغییر ثبت شد.\n"
+        "تغییر ثبت شد.\n"
         f"{key} = {value}\n\n"
         "تنظیمات در GitHub ذخیره شد."
     )
 
 
+# پردازش پیام تلگرام
 def handle_message(message):
     chat_id = str(message.get("chat", {}).get("id", ""))
 
+    # فقط پیام صاحب ربات پذیرفته می‌شود
     if chat_id != CHAT_ID:
         return
 
@@ -179,54 +224,51 @@ def handle_message(message):
     parts = text.split()
     command = parts[0].split("@")[0].lower()
 
-    try:
-        if command == "/start":
-            send_message(
-                "سلام! ربات مدیریت محاسبه‌گر فعال است.\n\n"
-                "برای راهنما /help را بفرست."
-            )
-
-        elif command == "/help":
-            send_message(
-                "دستورهای مدیریت:\n\n"
-                "/status نمایش مقادیر فعلی\n"
-                "/set SOL 60 تغییر سولانا\n"
-                "/set USDT 1.2 تغییر تتر\n"
-                "/set GRAM 8700 تغییر گرام\n"
-                "/set THOUSAND 1000 تغییر مقدار دلار\n\n"
-                "برای مقدار نامعتبر می‌توانی XX وارد کنی."
-            )
-
-        elif command == "/status":
-            send_message(show_status())
-
-        elif command == "/set":
-            if len(parts) != 3:
-                send_message("فرمت صحیح:\n/set SOL 60")
-                return
-
-            send_message(
-                update_value(parts[1], parts[2])
-            )
-
-        else:
-            send_message(
-                "دستور ناشناخته است. /help را بفرست."
-            )
-
-    except Exception as error:
-        print("Message error:", str(error))
+    if command == "/start":
         send_message(
-            "خطا در اجرای دستور. لطفاً دوباره تلاش کن."
+            "سلام! ربات مدیریت محاسبه‌گر فعال است.\n\n"
+            "برای راهنما /help را بفرست."
+        )
+
+    elif command == "/help":
+        send_message(
+            "دستورهای مدیریت:\n\n"
+            "/status نمایش مقادیر فعلی\n\n"
+            "/set SOL 60 تغییر سولانا\n"
+            "/set USDT 1.2 تغییر تتر\n"
+            "/set GRAM 8700 تغییر گرام\n"
+            "/set THOUSAND 1000 تغییر مقدار دلار\n\n"
+            "برای خالی کردن یک مقدار می‌توانی XX وارد کنی."
+        )
+
+    elif command == "/status":
+        send_message(show_status())
+
+    elif command == "/set":
+        if len(parts) != 3:
+            send_message(
+                "فرمت صحیح:\n/set SOL 60"
+            )
+            return
+
+        result = update_value(parts[1], parts[2])
+        send_message(result)
+
+    else:
+        send_message(
+            "دستور ناشناخته است. /help را بفرست."
         )
 
 
+# اجرای اصلی ربات
 def main():
     print("Telegram bot started")
 
+    # دریافت آخرین شناسه پیام پردازش‌شده
     state, state_sha = get_file(STATE_FILE)
     last_id = int(state.get("last_update_id", 0))
 
+    # دریافت پیام‌های جدید
     updates = telegram("getUpdates", {
         "offset": last_id + 1,
         "timeout": 0,
@@ -244,7 +286,7 @@ def main():
             if "message" in item:
                 handle_message(item["message"])
 
-            # ذخیره شناسه بعد از پردازش پیام
+            # ثبت پیام پس از پردازش موفق
             state["last_update_id"] = update_id
 
             save_file(
@@ -254,7 +296,7 @@ def main():
                 "Update Telegram bot state"
             )
 
-            # SHA جدید فایل برای ذخیره بعدی
+            # دریافت SHA جدید برای ذخیره بعدی
             _, state_sha = get_file(STATE_FILE)
 
             print("Processed update:", update_id)
