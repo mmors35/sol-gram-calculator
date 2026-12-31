@@ -35,9 +35,14 @@ def telegram(method, params=None):
 
     if params:
         data = urllib.parse.urlencode(params).encode()
-        return request(url, data)
+        result = request(url, data)
+    else:
+        result = request(url)
 
-    return request(url)
+    if not result.get("ok"):
+        raise RuntimeError(str(result))
+
+    return result
 
 
 def send_message(text):
@@ -56,10 +61,15 @@ def github_headers():
 
 
 def get_settings():
-    url = GH_API + "?ref=" + BRANCH
-    result = request(url, headers=github_headers())
+    result = request(
+        GH_API + "?ref=" + BRANCH,
+        headers=github_headers()
+    )
 
-    content = base64.b64decode(result["content"]).decode("utf-8")
+    content = base64.b64decode(
+        result["content"]
+    ).decode("utf-8")
+
     return json.loads(content), result["sha"]
 
 
@@ -123,7 +133,9 @@ def update_value(key, value):
 
     value = value.strip()
 
-    if value.upper() != "XX":
+    if value.upper() == "XX":
+        value = "XX"
+    else:
         try:
             number = float(value)
             if number <= 0:
@@ -136,7 +148,11 @@ def update_value(key, value):
 
     save_settings(settings, sha)
 
-    return f"تغییر ثبت شد.\n{key} = {value}\n\nسایت پس از به‌روزرسانی قابل مشاهده است."
+    return (
+        f"تغییر ثبت شد.\n"
+        f"{key} = {value}\n\n"
+        "تنظیمات در GitHub ذخیره شد."
+    )
 
 
 def handle_message(message):
@@ -151,7 +167,6 @@ def handle_message(message):
         return
 
     parts = text.split()
-
     command = parts[0].split("@")[0].lower()
 
     try:
@@ -177,9 +192,7 @@ def handle_message(message):
 
         elif command == "/set":
             if len(parts) != 3:
-                send_message(
-                    "فرمت صحیح:\n/set SOL 60"
-                )
+                send_message("فرمت صحیح:\n/set SOL 60")
                 return
 
             result = update_value(parts[1], parts[2])
@@ -191,29 +204,33 @@ def handle_message(message):
     except Exception as error:
         print("Error:", str(error))
         send_message(
-            "خطا در اجرای دستور. لطفاً دوباره تلاش کن."
+            "خطا در اجرای دستور. لطفاً لاگ GitHub را بررسی کن."
         )
 
 
 def main():
     print("Telegram bot started")
 
+    # دریافت آخرین پیام‌های موجود
     updates = telegram("getUpdates", {
         "offset": 0,
         "timeout": 0,
         "allowed_updates": json.dumps(["message"])
     })
 
+    items = updates.get("result", [])
+
+    if not items:
+        print("No new messages")
+        return
+
     last_update_id = None
 
-    for item in updates.get("result", []):
+    for item in items:
         last_update_id = item["update_id"]
 
-        try:
-            if "message" in item:
-                handle_message(item["message"])
-        except Exception as error:
-            print("Update error:", str(error))
+        if "message" in item:
+            handle_message(item["message"])
 
     if last_update_id is not None:
         telegram("getUpdates", {
