@@ -111,6 +111,11 @@ input[type="number"] { -moz-appearance:textfield; }
   background:#2878c8; color:white; font-family:Tahoma,sans-serif; font-size:12px;
 }
 #saveStatus { display:block; min-height:14px; margin-top:4px; font-size:10px; color:#28783b; }
+.toggle-settings {
+  width:100%; padding:9px; margin-top:2px; margin-bottom:10px; border:1px solid #999;
+  border-radius:8px; background:#e5e5e5; color:#222; font-family:Tahoma,sans-serif; font-size:12px;
+}
+.settings-panel[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -164,8 +169,11 @@ input[type="number"] { -moz-appearance:textfield; }
   </div>
 </div>
 
+<!-- دکمه نمایش/مخفی‌کردن تنظیمات -->
+<button class="toggle-settings" id="toggleSettings" type="button" aria-expanded="false">⚙️ تنظیمات</button>
+
 <!-- تنظیم چهار مقدار؛ ذخیره فقط در همین مرورگر -->
-<div class="settings-panel">
+<div class="settings-panel" id="settingsPanel" hidden>
   <div class="settings-grid">
     <div class="settings-item"><label for="settingSOL">SOL</label><input id="settingSOL" type="text" inputmode="decimal"></div>
     <div class="settings-item"><label for="settingUSDT">USDT</label><input id="settingUSDT" type="text" inputmode="decimal"></div>
@@ -249,6 +257,16 @@ function saveSettings() {
 }
 
 document.getElementById("saveSettings").addEventListener("click", saveSettings);
+
+const toggleSettings = document.getElementById("toggleSettings");
+const settingsPanel = document.getElementById("settingsPanel");
+toggleSettings.addEventListener("click", () => {
+  const willOpen = settingsPanel.hidden;
+  settingsPanel.hidden = !willOpen;
+  toggleSettings.setAttribute("aria-expanded", String(willOpen));
+  toggleSettings.textContent = willOpen ? "✖ بستن تنظیمات" : "⚙️ تنظیمات";
+});
+
 showSettingsInPanel();
 
 function readNumber(value) {
