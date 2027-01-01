@@ -20,8 +20,11 @@ GH_BASE = f"https://api.github.com/repos/{REPO}/contents"
 SETTINGS_FILE = "settings.json"
 STATE_FILE = "bot_state.json"
 
+RUN_SECONDS = 260
+POLL_TIMEOUT = 20
 
-def request(url, data=None, headers=None):
+
+def request(url, data=None, headers=None, timeout=35):
     for attempt in range(4):
         try:
             req = urllib.request.Request(
@@ -31,7 +34,7 @@ def request(url, data=None, headers=None):
                 method="POST" if data is not None else "GET"
             )
 
-            with urllib.request.urlopen(req, timeout=30) as response:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
 
         except urllib.error.HTTPError as error:
@@ -52,7 +55,7 @@ def request(url, data=None, headers=None):
             ConnectionError,
             OSError
         ) as error:
-            print(f"Connection attempt {attempt + 1} failed: {error}")
+            print("Connection attempt", attempt + 1, "failed:", error)
 
             if attempt == 3:
                 raise
@@ -65,9 +68,9 @@ def telegram(method, params=None):
 
     if params:
         data = urllib.parse.urlencode(params).encode()
-        result = request(url, data)
+        result = request(url, data, timeout=35)
     else:
-        result = request(url)
+        result = request(url, timeout=35)
 
     if not result.get("ok"):
         raise RuntimeError(str(result))
@@ -90,7 +93,6 @@ def github_headers():
     }
 
 
-# دریافت فایل از گیت‌هاب همراه با نمایش نام فایل مشکل‌دار
 def get_file(path):
     print("Reading GitHub file:", path)
 
@@ -99,14 +101,11 @@ def get_file(path):
         headers=github_headers()
     )
 
-    content = base64.b64decode(
-        result["content"]
-    ).decode("utf-8")
+    content = base64.b64decode(result["content"]).decode("utf-8")
 
     return json.loads(content), result["sha"]
 
 
-# ذخیره فایل در گیت‌هاب
 def save_file(path, data, sha, message):
     print("Writing GitHub file:", path)
 
@@ -116,9 +115,7 @@ def save_file(path, data, sha, message):
         indent=2
     )
 
-    encoded = base64.b64encode(
-        content.encode("utf-8")
-    ).decode("ascii")
+    encoded = base64.b64encode(content.encode("utf-8")).decode("ascii")
 
     payload = {
         "message": message,
@@ -130,11 +127,13 @@ def save_file(path, data, sha, message):
     headers = github_headers()
     headers["Content-Type"] = "application/json"
 
-    request(
+    result = request(
         f"{GH_BASE}/{path}",
         data=json.dumps(payload).encode(),
         headers=headers
     )
+
+    return result["content"]["sha"]
 
 
 def show_status():
@@ -156,8 +155,9 @@ def update_value(key, value):
         "SOLANA_NO": "SOLANA_NO",
         "USDT": "USDT_VOL",
         "USDT_VOL": "USDT_VOL",
-        "GRAM": "GRAM_NO",
-        "GRAM_NO": "GRAM_NO",
+        "GRAM": "GRAM",
+        "GRAM_NO": "GRAM",
+        "BASE_GRAM": "GRAM",
         "THOUSAND": "THOUSAND_AMOUNT",
         "THOUSAND_AMOUNT": "THOUSAND_AMOUNT"
     }
@@ -180,7 +180,18 @@ def update_value(key, value):
             return "مقدار واردشده معتبر نیست."
 
     settings, sha = get_file(SETTINGS_FILE)
-    settings[key] = value
+
+    if key == "GRAM":
+        if "GRAM_NO" in settings:
+            real_key = "GRAM_NO"
+        elif "BASE_GRAM" in settings:
+            real_key = "BASE_GRAM"
+        else:
+            real_key = "GRAM_NO"
+    else:
+        real_key = key
+
+    settings[real_key] = value
 
     save_file(
         SETTINGS_FILE,
@@ -191,7 +202,7 @@ def update_value(key, value):
 
     return (
         "تغییر ثبت شد.\n"
-        f"{key} = {value}\n\n"
+        f"{real_key} = {value}\n\n"
         "تنظیمات در GitHub ذخیره شد."
     )
 
@@ -212,7 +223,7 @@ def handle_message(message):
 
     if command == "/start":
         send_message(
-            "سلام! ربات مدیریت محاسبه‌گر فعال است.\n\n"
+            "سلام! ربات مدیریت محاسبه‌گر فعال است.\n"
             "برای راهنما /help را بفرست."
         )
 
@@ -247,39 +258,45 @@ def main():
     state, state_sha = get_file(STATE_FILE)
     last_id = int(state.get("last_update_id", 0))
 
-    updates = telegram("getUpdates", {
-        "offset": last_id + 1,
-        "timeout": 0,
-        "allowed_updates": json.dumps(["message"])
-    })
+    start_time = time.monotonic()
 
-    items = updates.get("result", [])
-    print("New messages:", len(items))
-
-    for item in items:
-        update_id = item["update_id"]
-
+    while time.monotonic() - start_time < RUN_SECONDS:
         try:
-            if "message" in item:
-                handle_message(item["message"])
+            updates = telegram("getUpdates", {
+                "offset": last_id + 1,
+                "timeout": POLL_TIMEOUT,
+                "allowed_updates": json.dumps(["message"])
+            })
 
-            state["last_update_id"] = update_id
+            items = updates.get("result", [])
 
-            save_file(
-                STATE_FILE,
-                state,
-                state_sha,
-                "Update Telegram bot state"
-            )
+            if items:
+                print("New messages:", len(items))
 
-            _, state_sha = get_file(STATE_FILE)
+            for item in items:
+                update_id = item["update_id"]
 
-            print("Processed update:", update_id)
+                if "message" in item:
+                    handle_message(item["message"])
+
+                state["last_update_id"] = update_id
+
+                state_sha = save_file(
+                    STATE_FILE,
+                    state,
+                    state_sha,
+                    "Update Telegram bot state"
+                )
+
+                last_id = update_id
+
+                print("Processed update:", update_id)
 
         except Exception as error:
-            print("Update error:", str(error))
-            break
+            print("Polling error:", str(error))
+            time.sleep(5)
 
+    print("Polling period finished")
     print("Bot finished")
 
 
