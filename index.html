@@ -4,721 +4,366 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>محاسبه سود و زیان</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 body {
-  font-family: Tahoma, sans-serif;
-  max-width: 420px;
-  margin: 30px auto;
-  padding: 15px;
-  text-align: center;
-  background: #f5f5f5;
+  font-family: Tahoma, sans-serif; max-width: 420px; margin: 30px auto;
+  padding: 15px; text-align: center; background: #f5f5f5;
 }
-
-.form,
-.secondary-form,
-.third-form,
-.fourth-form {
-  padding: 10px;
-  background: white;
-  border: 2px solid #999;
-  border-radius: 15px;
-  margin-bottom: 15px;
+.form,.secondary-form,.third-form,.fourth-form {
+  padding: 10px; border: 2px solid #999; border-radius: 15px; margin-bottom: 15px;
 }
-
-.title-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0;
-  direction: rtl;
-  margin-bottom: 5px;
-}
-
+.title-row { display:flex; justify-content:space-between; gap:0; direction:rtl; margin-bottom:5px; }
 .title-cell {
-  width: 32%;
-  padding: 12px 3px;
-  border-radius: 10px;
-  border: 1px solid #8bb9e8;
-  background: #b9dcff;
-  color: #000;
-  font-size: 13px;
-  text-align: center;
-  overflow-wrap: anywhere;
+  width:32%; padding:12px 3px; border-radius:10px; border:1px solid #8bb9e8;
+  background:#b9dcff; color:#000; font-size:13px; text-align:center; overflow-wrap:anywhere;
 }
-
+.title-cell2 {
+  width:32%; padding:12px 3px; border-radius:10px; border:1px solid #8bb9e8;
+  background:#6ad587; color:#000; font-size:13px; text-align:center; overflow-wrap:anywhere;
+}
 .title-cellusdt {
-  width: 100%;
-  background: #f3a678;
-  padding: 12px 3px;
-  border-radius: 10px;
-  margin-bottom: -7px;
-  border: 1px solid #8bb9e8;
-  color: #000;
-  font-size: 13px;
-  text-align: center;
-  overflow-wrap: anywhere;
+  width:100%; background:#f3a678; padding:12px 3px; border-radius:10px;
+  margin-bottom:-7px; border:1px solid #8bb9e8; color:#000; font-size:13px;
+  text-align:center; overflow-wrap:anywhere;
 }
-
 input {
-  width: 32%;
-  padding: 12px 3px;
-  margin: 0;
-  font-family: Tahoma, sans-serif;
-  font-size: 14px;
-  text-align: center;
-  border-radius: 10px;
-  border: 1px solid #999;
-  background: white;
-  color: #222;
+  width:32%; padding:12px 3px; margin:0; font-family:Tahoma,sans-serif; font-size:14px;
+  text-align:center; border-radius:10px; border:1px solid #999; background:white; color:#222;
 }
-
-input:disabled {
-  background: #eeeeee;
-  color: #333;
-  opacity: 1;
-  -webkit-text-fill-color: #333;
-}
-
-.currency-input {
-  display: inline-block;
-  position: relative;
-  width: 31.6%;
-  vertical-align: middle;
-}
-
-.currency-input input {
-  width: 100%;
-  padding-left: 20px;
-}
-
+input:disabled { background:#eee; color:#333; opacity:1; -webkit-text-fill-color:#333; }
+.currency-input { display:inline-block; position:relative; width:31.6%; vertical-align:middle; }
+.currency-input input { width:100%; padding-left:20px; }
 .currency-input::after {
-  content: "$";
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #555;
-  font-size: 13px;
-  font-weight: bold;
-  pointer-events: none;
+  content:"$"; position:absolute; left:8px; top:50%; transform:translateY(-50%);
+  color:#555; font-size:13px; font-weight:bold; pointer-events:none;
 }
-
-.results {
-  display: flex;
-  gap: 2%;
-  direction: rtl;
-  padding-top: 6px;
-}
-
+.results { display:flex; gap:2%; direction:rtl; padding-top:6px; }
 .result {
-  width: 49%;
-  margin: 0;
-  padding: 9px 5px;
-  background: #c3cbd9;
-  border-radius: 6px;
-  border: 1px solid #999;
-  font-size: 13px;
-  overflow-wrap: anywhere;
+  width:49%; margin:0; padding:9px 5px; background:#c3cbd9; border-radius:6px;
+  border:1px solid #999; font-size:13px; overflow-wrap:anywhere;
 }
-
 .difference {
-  width: 100%;
-  margin: 6px 0 0;
-  padding: 9px 12px;
-  background: #b9e6c5;
-  border-radius: 6px;
-  font-size: 14px;
-  border-color: #65b77b;
-  border: 1px solid #999;
+  width:100%; margin:6px 0 0; padding:9px 12px; background:#b9e6c5;
+  border-radius:6px; font-size:14px; border-color:#65b77b; border:1px solid #999;
 }
-
-.difference.positive {
-  background: #b9e6c5;
-  border: 1px solid #65B77B;
-}
-
-.difference.negative {
-  background: #f2bcbc;
-}
-
-/* FORM 3 - FIXED WIDTH CELLS */
-
+.difference.positive { background:#b9e6c5; border:1px solid #65B77B; }
+.difference.negative { background:#f2bcbc; }
 .difference-values {
-  display: flex;
-  direction: rtl;
-  gap: 2%;
-  width: 100%;
-  align-items: stretch;
-  margin-bottom: -7px;
+  display:flex; direction:rtl; gap:2%; width:100%; align-items:stretch; margin-bottom:-7px;
 }
-
-.difference-values > input,
-.difference-values > strong,
-.difference-values > .currency-input {
-  flex: 1 1 0;
-  width: 0;
-  min-width: 0;
-  max-width: none;
-  margin: 8px 0;
+.difference-values > input,.difference-values > strong,.difference-values > .currency-input {
+  flex:1 1 0; width:0; min-width:0; max-width:none; margin:8px 0;
 }
-
-.difference-values > input,
+.difference-values > input,.difference-values > strong {
+  padding:12px 3px; font-size:14px; border:1px solid #767676; border-radius:10px;
+  text-align:center; white-space:nowrap; overflow:hidden; text-overflow:clip;
+}
+.difference-values > input:first-child { padding-left:20px; }
 .difference-values > strong {
-  padding: 12px 3px;
-  font-size: 14px;
-  border: 1px solid #767676;
-  border-radius: 10px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: clip;
+  display:flex; align-items:center; justify-content:center; font-weight:bold;
+  background:#eee; color:#333;
 }
-
-.difference-values > input:first-child {
-  padding-left: 20px;
-}
-
-.difference-values > strong {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  background: #eeeeee;
-  color: #333;
-}
-
-.difference-values > .currency-input {
-  display: flex;
-  position: relative;
-  align-items: stretch;
-}
-
+.difference-values > .currency-input { display:flex; position:relative; align-items:stretch; }
 .difference-values > .currency-input > strong {
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 12px 20px 12px 3px;
-  font-size: 14px;
-  border: 1px solid #767676;
-  border-radius: 10px;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
+  width:100%; min-width:0; margin:0; padding:12px 20px; font-size:14px;
+  border:1px solid #767676; border-radius:10px; text-align:center; white-space:nowrap;
+  overflow:hidden; display:flex; align-items:center; justify-content:center; font-weight:bold;
 }
-
 .difference-values > .currency-input::after {
-  content: "$";
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #555;
-  font-size: 13px;
-  font-weight: bold;
-  pointer-events: none;
+  content:"$"; position:absolute; left:8px; top:50%; transform:translateY(-50%);
+  color:#555; font-size:13px; font-weight:bold; pointer-events:none;
+}
+.difference-cell.positive { background:#b9e6c5; color:#17652c; border-color:#65b77b; }
+.difference-cell.negative { background:#f2bcbc; color:#a00000; border-color:#d77b7b; }
+.difference-cell.zero { background:#eee; color:#333; }
+.central,.central2 { margin:0 3px; }
+.fourth-form .title-cell { width:49%; }
+.fourth-values { display:flex; direction:rtl; justify-content:space-between; gap:2%; }
+.fourth-values input { width:49%; min-width:0; font-family:Tahoma,sans-serif; font-size:14px; text-align:center; }
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance:none; margin:0;
+}
+input[type="number"] { -moz-appearance:textfield; }
+#differenceDollar { font-size:14px; font-weight:bold; white-space:nowrap; }
+.difference.positive #differenceDollar { color:#17652c; }
+.difference.negative #differenceDollar { color:#a00000; }
+.form .title-cell table,.secondary-form .title-cell table {
+  width:100%; table-layout:fixed; border-collapse:collapse;
+}
+.form .title-cell td,.secondary-form .title-cell td {
+  width:33.333%; text-align:center; padding:0;
 }
 
-.difference-cell.positive {
-  background: #b9e6c5;
-  color: #17652c;
-  border-color: #65b77b;
+/* پنل کوچک تنظیمات */
+.settings-panel {
+  background:#fff; border:1px solid #aaa; border-radius:10px;
+  padding:8px; margin-top:4px; margin-bottom:12px;
 }
-
-.difference-cell.negative {
-  background: #f2bcbc;
-  color: #a00000;
-  border-color: #d77b7b;
+.settings-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.settings-item { min-width:0; }
+.settings-item label { display:block; font-size:10px; margin-bottom:4px; color:#444; }
+.settings-item input {
+  width:100%; min-width:0; padding:8px 2px; font-size:12px; border-radius:7px;
 }
-
-.difference-cell.zero {
-  background: #eeeeee;
-  color: #333;
+.save-settings {
+  margin-top:7px; width:100%; padding:8px; border:0; border-radius:7px;
+  background:#2878c8; color:white; font-family:Tahoma,sans-serif; font-size:12px;
 }
-
-.central {
-  margin: 0 4px;
-}
-
-.central2 {
-  margin: 0 3px;
-}
-
-
-.fourth-form .title-cell {
-  width: 49%;
-}
-
-.fourth-values {
-  display: flex;
-  direction: rtl;
-  justify-content: space-between;
-  gap: 2%;
-}
-
-.fourth-values input {
-  width: 49%;
-  min-width: 0;
-}
-
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type="number"] {
-  -moz-appearance: textfield;
-}
-
-/* VALUE IN DOLLARS - FORM 1 */
-
-#differenceDollar {
-  font-size: 14px;
-  font-weight: bold;
-  white-space: nowrap;
-}
-
-.difference.positive #differenceDollar {
-  color: #17652c;
-}
-
-.difference.negative #differenceDollar {
-  color: #a00000;
-}
-
+#saveStatus { display:block; min-height:14px; margin-top:4px; font-size:10px; color:#28783b; }
 </style>
 </head>
-
 <body>
 
-<!-- FORM 1 -->
-
-<div class="form">
-
+<div class="form" style="background:#e2f5fb;">
   <div class="title-row">
-    <div class="title-cell">Solana no</div>
-    <div class="title-cell">Sol Price</div>
-    <div class="title-cell">Gram Price</div>
-  </div>
-
-  <input type="text" id="number1" disabled>
-
-  <span class="currency-input central">
-    <input type="text" id="number2" disabled>
-  </span>
-
-  <span class="currency-input">
-    <input type="text" id="number3" disabled>
-  </span>
-
-  <div class="results">
-    <p class="result">
-      سرمایه به دلار:
-      <strong id="product">---</strong>
-    </p>
-
-    <p class="result">
-      تعداد گرام:
-      <strong id="finalResult">---</strong>
-    </p>
-  </div>
-
-  <p class="difference" id="difference">
-    سود یا زیان:
-    <strong id="differenceResult">---</strong>
-  گرام
-<span id="differenceDollar">(--- $)</span>
-  </p>
-
-</div>
-
-
-<!-- FORM 2 -->
-
-<div class="secondary-form">
-
-  <div class="title-row">
-    <div class="title-cell">USDT vol</div>
-    <div class="title-cell">Gram no</div>
-    <div class="title-cell">Solana no</div>
-  </div>
-
-  <span class="currency-input">
-    <input type="text" id="fixedAmount" disabled>
-  </span>
-
-  <input class="central2" type="text" id="gramDivision" disabled>
-  <input type="text" id="solDivision" disabled>
-
-</div>
-
-
-<!-- FORM 4 -->
-
-<div class="fourth-form">
-  <div class="title-row">
-    <div class="title-cell" style="width:100%; background:#fd9393;">
-      Gram to Solana
+    <div class="title-cell" style="width:100%">
+      <table style="width:100%;font-weight:700;"><tr><td>Solana Vol</td><td>Solana Price</td><td>Gram Price</td></tr></table>
     </div>
   </div>
+  <input type="text" id="number1" disabled>
+  <span class="currency-input central"><input type="text" id="number2" disabled></span>
+  <span class="currency-input"><input type="text" id="number3" disabled></span>
+  <div class="results">
+    <p class="result">سرمایه به دلار: <strong id="product">---</strong></p>
+    <p class="result">تعداد گرام: <strong id="finalResult">---</strong></p>
+  </div>
+  <p class="difference" id="difference">
+    سود یا زیان: <strong id="differenceResult">---</strong> گرام
+    <span id="differenceDollar">(--- $)</span>
+  </p>
+</div>
 
+<div class="secondary-form" style="background:#caefca;">
+  <div class="title-row">
+    <div class="title-cell" style="width:100%;background:#92db92;">
+      <table style="width:100%;font-weight:700;"><tr><td>USDT Vol</td><td>Gram Vol</td><td>Solana Vol</td></tr></table>
+    </div>
+  </div>
+  <span class="currency-input"><input type="text" id="fixedAmount" disabled></span>
+  <input class="central2" type="text" id="gramDivision" disabled>
+  <input type="text" id="solDivision" disabled>
+</div>
+
+<div class="fourth-form" style="background:#edcdcd;">
+  <div class="title-row">
+    <div class="title-cell" style="width:100%;background:#fd9393;font-weight:700;">Gram to Solana</div>
+  </div>
   <div class="fourth-values">
     <input type="text" id="fixedGram" disabled>
     <input type="text" id="gramToSolana" disabled>
   </div>
 </div>
 
-
-<!-- FORM 3 -->
-
-<div class="third-form">
-
-  <div class="title-row">
-    <div class="title-cellusdt title-cellX">
-      Difference of Gram in OURBIT ex
-    </div>
-  </div>
-
+<div class="third-form" style="background:#fbcfb5;font-weight:700;">
+  <div class="title-row"><div class="title-cellusdt title-cellX">Difference of Gram in OURBIT ex</div></div>
   <div class="difference-values">
-
-    <span class="currency-input">
-      <input type="text" id="thousandAmount" disabled>
-    </span>
-
+    <span class="currency-input"><input type="text" id="thousandAmount" disabled></span>
     <input type="text" id="thousandGram" disabled>
-
-    <span class="currency-input">
-      <strong class="difference-cell zero"
-              id="thousandDifference">---</strong>
-    </span>
-
+    <span class="currency-input"><strong class="difference-cell zero" id="thousandDifference">---</strong></span>
   </div>
+</div>
 
+<!-- تنظیم چهار مقدار؛ ذخیره فقط در همین مرورگر -->
+<div class="settings-panel">
+  <div class="settings-grid">
+    <div class="settings-item"><label for="settingSOL">SOL</label><input id="settingSOL" type="text" inputmode="decimal"></div>
+    <div class="settings-item"><label for="settingUSDT">USDT</label><input id="settingUSDT" type="text" inputmode="decimal"></div>
+    <div class="settings-item"><label for="settingGRAM">GRAM</label><input id="settingGRAM" type="text" inputmode="decimal"></div>
+    <div class="settings-item"><label for="settingTHOUSAND">1000$</label><input id="settingTHOUSAND" type="text" inputmode="decimal"></div>
+  </div>
+  <button class="save-settings" id="saveSettings" type="button">ذخیره</button>
+  <span id="saveStatus"></span>
 </div>
 
 <script>
+// مقادیر پیش‌فرض؛ در صورت وجود اطلاعات ذخیره‌شده، مقادیر مرورگر جایگزین می‌شوند.
+const DEFAULT_SETTINGS = {
+  SOL: "99.36",
+  USDT: "---",
+  GRAM: "8700",
+  THOUSAND: "1000"
+};
+const STORAGE_KEY = "solgram_calculator_settings";
 
-  
-// =====================================
-//          PERSONAL SETTINGS
-// =====================================
-
-let SOLANA_NO = "---";
-let USDT_VOL = "---";
-let GRAM_NO = "8700";
-let THOUSAND_AMOUNT = "1000";
-
-// =====================================
-//          PAGE ELEMENTS
-// =====================================
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return {
+      SOL: saved.SOL ?? DEFAULT_SETTINGS.SOL,
+      USDT: saved.USDT ?? DEFAULT_SETTINGS.USDT,
+      GRAM: saved.GRAM ?? DEFAULT_SETTINGS.GRAM,
+      THOUSAND: saved.THOUSAND ?? DEFAULT_SETTINGS.THOUSAND
+    };
+  } catch (error) {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+let settings = loadSettings();
 
 const number1 = document.getElementById("number1");
 const number2 = document.getElementById("number2");
 const number3 = document.getElementById("number3");
-
 const fixedAmount = document.getElementById("fixedAmount");
-
 const productOutput = document.getElementById("product");
 const finalOutput = document.getElementById("finalResult");
-
 const differenceBox = document.getElementById("difference");
 const differenceOutput = document.getElementById("differenceResult");
 const differenceDollar = document.getElementById("differenceDollar");
-
 const gramDivision = document.getElementById("gramDivision");
 const solDivision = document.getElementById("solDivision");
-
 const thousandAmount = document.getElementById("thousandAmount");
 const thousandGram = document.getElementById("thousandGram");
 const thousandDifference = document.getElementById("thousandDifference");
-
 const fixedGram = document.getElementById("fixedGram");
 const gramToSolana = document.getElementById("gramToSolana");
 
-// =====================================
-//          READ SETTINGS FROM GITHUB
-// =====================================
+const settingSOL = document.getElementById("settingSOL");
+const settingUSDT = document.getElementById("settingUSDT");
+const settingGRAM = document.getElementById("settingGRAM");
+const settingTHOUSAND = document.getElementById("settingTHOUSAND");
+const saveStatus = document.getElementById("saveStatus");
 
-async function loadSettings() {
+function showSettingsInPanel() {
+  settingSOL.value = settings.SOL;
+  settingUSDT.value = settings.USDT;
+  settingGRAM.value = settings.GRAM;
+  settingTHOUSAND.value = settings.THOUSAND;
+}
+
+function saveSettings() {
+  settings = {
+    SOL: settingSOL.value.trim(),
+    USDT: settingUSDT.value.trim(),
+    GRAM: settingGRAM.value.trim(),
+    THOUSAND: settingTHOUSAND.value.trim()
+  };
 
   try {
-
-    const response = await fetch("./settings.json?t=" + Date.now(), {
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error("Settings file not found");
-    }
-
-    const data = await response.json();
-
-    SOLANA_NO = String(data.SOLANA_NO ?? "---");
-    USDT_VOL = String(data.USDT_VOL ?? "---");
-    GRAM_NO = String(data.GRAM_NO ?? "8700");
-    THOUSAND_AMOUNT = String(data.THOUSAND_AMOUNT ?? "1000");
-
-    console.log("Settings loaded successfully");
-
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    calculate();
+    saveStatus.textContent = "ذخیره شد";
   } catch (error) {
-
-    console.error("Settings loading error:", error);
-
+    saveStatus.textContent = "ذخیره‌سازی در مرورگر انجام نشد";
   }
-
-  calculate();
-  updatePrices();
 }
 
-// =====================================
-//          HELPERS
-// =====================================
+document.getElementById("saveSettings").addEventListener("click", saveSettings);
+showSettingsInPanel();
 
 function readNumber(value) {
-
   const text = String(value).trim();
-
-  if (!text || text.toUpperCase() === "XX") {
-    return NaN;
-  }
-
+  if (!text || text.toUpperCase() === "XX" || text === "---") return NaN;
   const number = Number(text);
-
   return Number.isFinite(number) ? number : NaN;
 }
-
-function formatNumber(value) {
-  return Number(value).toFixed(2);
-}
-
-function validPrice(value) {
-  return Number.isFinite(value) && value > 0;
-}
-
-// =====================================
-//          CALCULATIONS
-// =====================================
+function formatNumber(value) { return Number(value).toFixed(2); }
+function validPrice(value) { return Number.isFinite(value) && value > 0; }
 
 function calculate() {
-
-  const solanaNo = readNumber(SOLANA_NO);
-  const usdtVol = readNumber(USDT_VOL);
-  const gramNo = readNumber(GRAM_NO);
-  const thousandValue = readNumber(THOUSAND_AMOUNT);
-
+  const solanaNo = readNumber(settings.SOL);
+  const usdtVol = readNumber(settings.USDT);
+  const gramNo = readNumber(settings.GRAM);
+  const thousandValue = readNumber(settings.THOUSAND);
   const solPrice = parseFloat(number2.value);
   const gramPrice = parseFloat(number3.value);
 
-  number1.value = SOLANA_NO;
-  fixedAmount.value = USDT_VOL;
+  number1.value = settings.SOL;
+  fixedAmount.value = settings.USDT;
 
-  // -------------------------------------
   // FORM 1
-  // -------------------------------------
-
-  if (
-    validPrice(solanaNo) &&
-    validPrice(solPrice) &&
-    validPrice(gramPrice)
-  ) {
-
+  if (validPrice(solanaNo) && validPrice(solPrice) && validPrice(gramPrice)) {
     const investment = solanaNo * solPrice;
     const grams = investment / gramPrice;
-    const difference = grams - 8701;
-
+    const difference = grams - gramNo;
     productOutput.textContent = formatNumber(investment);
     finalOutput.textContent = formatNumber(grams);
     differenceOutput.textContent = formatNumber(difference);
-
     const dollarDifference = difference * gramPrice;
-
-    differenceDollar.textContent =
-      "(" + formatNumber(dollarDifference) + " $)";
-
+    differenceDollar.textContent = "(" + formatNumber(dollarDifference) + " $)";
     differenceBox.classList.remove("positive", "negative");
-
-    if (difference > 0) {
-      differenceBox.classList.add("positive");
-    } else if (difference < 0) {
-      differenceBox.classList.add("negative");
-    }
-
+    if (difference > 0) differenceBox.classList.add("positive");
+    else if (difference < 0) differenceBox.classList.add("negative");
   } else {
-
     productOutput.textContent = "---";
     finalOutput.textContent = "---";
     differenceOutput.textContent = "---";
     differenceDollar.textContent = "(--- $)";
-
     differenceBox.classList.remove("positive", "negative");
   }
 
-  // -------------------------------------
   // FORM 2
-  // -------------------------------------
-
   if (validPrice(usdtVol)) {
-
-    gramDivision.value = validPrice(gramPrice)
-      ? formatNumber(usdtVol / gramPrice)
-      : "---";
-
-    solDivision.value = validPrice(solPrice)
-      ? formatNumber(usdtVol / solPrice)
-      : "---";
-
+    gramDivision.value = validPrice(gramPrice) ? formatNumber(usdtVol / gramPrice) : "---";
+    solDivision.value = validPrice(solPrice) ? formatNumber(usdtVol / solPrice) : "---";
   } else {
-
     gramDivision.value = "---";
     solDivision.value = "---";
   }
 
-  // -------------------------------------
   // FORM 3
-  // -------------------------------------
-
-  thousandAmount.value = THOUSAND_AMOUNT;
-
-  if (
-    validPrice(thousandValue) &&
-    validPrice(gramPrice)
-  ) {
-
-    const gramsFor1000 = thousandValue / gramPrice;
-    const difference = (gramsFor1000 - 1299) * gramPrice;
-
-    thousandGram.value = formatNumber(gramsFor1000);
+  thousandAmount.value = settings.THOUSAND;
+  if (validPrice(thousandValue) && validPrice(gramPrice)) {
+    const gramsForAmount = thousandValue / gramPrice;
+    const difference = (gramsForAmount - 1299) * gramPrice;
+    thousandGram.value = formatNumber(gramsForAmount);
     thousandDifference.textContent = formatNumber(difference);
-
-    thousandDifference.classList.remove(
-      "positive", "negative", "zero"
-    );
-
-    if (difference > 0) {
-      thousandDifference.classList.add("positive");
-    } else if (difference < 0) {
-      thousandDifference.classList.add("negative");
-    } else {
-      thousandDifference.classList.add("zero");
-    }
-
+    thousandDifference.classList.remove("positive", "negative", "zero");
+    if (difference > 0) thousandDifference.classList.add("positive");
+    else if (difference < 0) thousandDifference.classList.add("negative");
+    else thousandDifference.classList.add("zero");
   } else {
-
     thousandGram.value = "---";
     thousandDifference.textContent = "---";
-
-    thousandDifference.classList.remove(
-      "positive", "negative", "zero"
-    );
-
+    thousandDifference.classList.remove("positive", "negative");
     thousandDifference.classList.add("zero");
   }
 
-  // -------------------------------------
   // FORM 4
-  // -------------------------------------
-
-  fixedGram.value = GRAM_NO;
-
-  if (
-    validPrice(gramNo) &&
-    validPrice(gramPrice) &&
-    validPrice(solPrice)
-  ) {
-
+  fixedGram.value = settings.GRAM;
+  if (validPrice(gramNo) && validPrice(gramPrice) && validPrice(solPrice)) {
     const gramValueInUSDT = gramNo * gramPrice;
-    const solanaEquivalent = gramValueInUSDT / solPrice;
-
-    gramToSolana.value = formatNumber(solanaEquivalent);
-
+    gramToSolana.value = formatNumber(gramValueInUSDT / solPrice);
   } else {
-
-    fixedGram.value = isNaN(gramNo) ? "---" : GRAM_NO;
+    fixedGram.value = isNaN(gramNo) ? "---" : settings.GRAM;
     gramToSolana.value = "---";
   }
-
 }
 
-// =====================================
-//              MEXC API
-// =====================================
-
-const API_URL =
-  "https://proxy.cors.dev/https://api.mexc.com/api/v3/ticker/price?symbol=";
-
+// MEXC API
+const API_URL = "https://proxy.cors.dev/https://api.mexc.com/api/v3/ticker/price?symbol=";
 async function getMEXCPrice(symbol, input) {
-
   try {
-
     const response = await fetch(API_URL + symbol, {
-      method: "GET",
-      mode: "cors",
-      credentials: "omit",
-      cache: "no-store"
+      method:"GET", mode:"cors", credentials:"omit", cache:"no-store"
     });
-
-    if (!response.ok) {
-      throw new Error("HTTP " + response.status);
-    }
-
+    if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
-
-    if (!data || data.symbol !== symbol) {
-      throw new Error("پاسخ نامعتبر از صرافی");
-    }
-
+    if (!data || data.symbol !== symbol) throw new Error("پاسخ نامعتبر از صرافی");
     const price = Number(data.price);
-
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error("قیمت نامعتبر");
-    }
-
+    if (!Number.isFinite(price) || price <= 0) throw new Error("قیمت نامعتبر");
     input.value = String(price);
     input.title = "قیمت دریافتی از MEXC";
-
     calculate();
-
   } catch (error) {
-
     input.title = "خطا در دریافت " + symbol;
     console.error("MEXC " + symbol + ":", error);
-
   }
 }
 
-// =====================================
-//            AUTO UPDATE
-// =====================================
-
+// AUTO UPDATE
 let updateTimer = null;
-
 async function updatePrices() {
-
   await Promise.all([
     getMEXCPrice("SOLUSDT", number2),
     getMEXCPrice("GRAMUSDT", number3)
   ]);
-
   clearTimeout(updateTimer);
-
   updateTimer = setTimeout(updatePrices, 3000);
 }
 
-// =====================================
-//            START
-// =====================================
-
-loadSettings();
-
+calculate();
+updatePrices();
 </script>
-
 </body>
 </html>
